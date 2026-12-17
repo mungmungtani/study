@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>출퇴근길 데일리 영어 · 일본어 10문장</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Inter, Noto Sans KR, Noto Sans JP) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome 아이콘 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        .jp-text {
+            font-family: 'Noto Sans JP', 'Noto Sans KR', sans-serif;
+        }
+        /* 뜻 가리기 블러 효과 */
+        .meaning-hidden {
+            filter: blur(6px);
+            user-select: none;
+            transition: filter 0.2s ease;
+        }
+        .meaning-visible {
+            filter: blur(0);
+            transition: filter 0.2s ease;
+        }
+        /* 부드러운 카드 전환 */
+        .study-card {
+            transition: all 0.2s ease;
+        }
+        .study-card:hover {
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 상단 헤더 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-4xl mx-auto px-4 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 text-[11px] font-bold bg-indigo-100 text-indigo-700 rounded-full">DAILY AUTO</span>
+                    <span class="text-xs font-medium text-slate-500" id="today-date">날짜 불러오는 중...</span>
+                </div>
+                <h1 class="text-xl sm:text-2xl font-black text-slate-900 mt-1">
+                    출퇴근길 영어 · 일본어
+                </h1>
+            </div>
+
+            <!-- 언어 전환 탭 -->
+            <div class="flex bg-slate-100 p-1 rounded-xl w-full sm:w-auto">
+                <button onclick="switchLang('en')" id="tab-en" class="flex-1 sm:flex-none px-4 py-2 text-sm font-bold rounded-lg bg-white text-indigo-600 shadow-sm transition">
+                    🇺🇸 영어 (10)
+                </button>
+                <button onclick="switchLang('jp')" id="tab-jp" class="flex-1 sm:flex-none px-4 py-2 text-sm font-bold rounded-lg text-slate-600 hover:text-slate-900 transition">
+                    🇯🇵 일본어 (10)
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 학습 영역 -->
+    <main class="max-w-4xl w-full mx-auto px-4 py-6 flex-1 space-y-5">
+
+        <!-- 진행률 & 학습 도구 바 -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex-1">
+                    <div class="flex items-center justify-between text-xs font-bold text-slate-600 mb-1.5">
+                        <span id="progress-label">오늘의 영어 학습 달성률</span>
+                        <span class="text-indigo-600" id="progress-text">0 / 10 (0%)</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 컨트롤 버튼들 -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- 문장 / 단어 모드 전환 -->
+                    <div class="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 mr-1">
+                        <button onclick="switchMode('sentence')" id="mode-sentence" class="px-2.5 py-1 text-xs font-bold rounded-md bg-white text-slate-900 shadow-sm transition">
+                            문장 (10)
+                        </button>
+                        <button onclick="switchMode('word')" id="mode-word" class="px-2.5 py-1 text-xs font-bold rounded-md text-slate-500 hover:text-slate-900 transition">
+                            단어 (10)
+                        </button>
+                    </div>
+                    <button onclick="toggleAllMeanings()" id="btn-toggle-meaning" class="px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition flex items-center gap-1.5">
+                        <i class="fa-regular fa-eye-slash" id="icon-meaning"></i>
+                        <span id="text-meaning">뜻 가리기</span>
+                    </button>
+                    <button onclick="toggleReading()" id="btn-toggle-reading" class="hidden px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-language"></i>
+                        <span id="text-reading">발음/읽기 숨기기</span>
+                    </button>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="shuffleToday()" class="px-3 py-1.5 text-xs font-bold rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-shuffle"></i> 다른 10문장 보기
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 문장 카드 리스트 -->
+        <section id="cards-container" class="space-y-3">
+            <!-- JS로 렌더링됨 -->
+        </section>
+
+        <!-- 완료 축하 배너 (10개 모두 체크 시 표시) -->
+        <div id="complete-banner" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-5 text-center space-y-1">
+            <p class="text-2xl">🎉</p>
+            <h3 class="text-base font-black text-emerald-800">오늘의 10문장 학습 완료!</h3>
+            <p class="text-xs text-emerald-700">출퇴근길 꾸준한 습관이 실력을 만듭니다. 내일 새로운 10문장으로 다시 만나요!</p>
+        </div>
+
+    </main>
+
+    <!-- 알림 토스트 메시지 -->
+    <div id="toast-msg" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-xl text-xs font-bold z-50 flex items-center gap-2 whitespace-nowrap">
+        <i class="fa-solid fa-circle-info text-indigo-400"></i>
+        <span id="toast-text">알림</span>
+    </div>
+
+    <!-- 푸터 -->
+    <footer class="max-w-4xl w-full mx-auto px-4 py-6 text-center text-xs text-slate-400">
+        <p>날짜가 바뀌면 자동으로 새로운 10문장이 선택되며, 체크 상태는 브라우저에 자동 저장됩니다.</p>
+    </footer>
+
+    <script>
+        // ==========================================
+        // 1. 영어 / 일본어 학습 데이터 풀 (출퇴근 실생활 & 비즈니스)
+        // ==========================================
+        const EN_POOL = [
+            { tag: "비즈니스", text: "Let's wrap up today's meeting.", reading: "레츠 랩 업 투데이즈 미팅", meaning: "오늘 회의는 여기서 마무리합시다.", tip: "wrap up: (회의·작업을) 마무리하다" },
+            { tag: "일상", text: "I'm stuck in traffic right now.", reading: "아임 스턱 인 트래픽 라이트 나우", meaning: "지금 차가 너무 막혀요.", tip: "be stuck in traffic: 교통체증에 갇히다" },
+            { tag: "비즈니스", text: "Could you double-check the deadline?", reading: "쿠쥬 더블 체크 더 데드라인?", meaning: "마감 기한을 다시 한번 확인해 주실 수 있나요?", tip: "double-check: 재확인하다" },
+            { tag: "일상", text: "It slipped my mind completely.", reading: "잇 슬립트 마이 마인드 컴플리틀리", meaning: "완전히 깜빡했어요.", tip: "slip one's mind: 머릿속에서 잊혀지다" },
+            { tag: "커뮤니케이션", text: "I'll keep you posted.", reading: "아일 킵 유 포스티드", meaning: "진행 상황을 계속 알려드릴게요.", tip: "keep someone posted: 소식을 계속 전하다" },
+            { tag: "비즈니스", text: "We're on the same page.", reading: "위어 온 더 세임 페이지", meaning: "우리 생각이 같네요. (이해가 일치하네요.)", tip: "be on the same page: 같은 입장·이해에 있다" },
+            { tag: "일상", text: "I need to grab a quick bite.", reading: "아이 니드 투 그랩 어 퀵 바이트", meaning: "간단하게 뭐 좀 먹어야겠어요.", tip: "grab a bite: 간단히 식사하다" },
+            { tag: "감정", text: "That takes a load off my mind.", reading: "댓 테이크스 어 로드 오프 마이 마인드", meaning: "마음이 한결 놓이네요.", tip: "take a load off one's mind: 부담을 덜다" },
+            { tag: "비즈니스", text: "Let's touch base next Monday.", reading: "레츠 터치 베이스 넥스트 먼데이", meaning: "다음 주 월요일에 다시 이야기 나눠요.", tip: "touch base: 짧게 연락하다, 상황을 공유하다" },
+            { tag: "일상", text: "I'm heading home now.", reading: "아임 헤딩 홈 나우", meaning: "저 지금 집에 가는 중이에요.", tip: "head + 장소: ~로 향하다" },
+            { tag: "커뮤니케이션", text: "Make yourself at home.", reading: "메이크 유어셀프 앳 홈", meaning: "편하게 계세요.", tip: "집처럼 편하게 있으라는 친근한 표현" },
+            { tag: "비즈니스", text: "Sorry for the late reply.", reading: "쏘리 포 더 레이트 리플라이", meaning: "답장이 늦어서 죄송합니다.", tip: "이메일·메신저에서 가장 자주 쓰는 사과 표현" },
+            { tag: "일상", text: "I'm running a bit late.", reading: "아임 러닝 어 빗 레이트", meaning: "저 조금 늦을 것 같아요.", tip: "be running late: 예정보다 늦어지다" },
+            { tag: "감정", text: "It's totally worth it.", reading: "잇츠 토털리 워스 잇", meaning: "그럴 만한 가치가 충분히 있어요.", tip: "be worth it: 수고나 비용의 가치가 있다" },
+            { tag: "비즈니스", text: "Let's call it a day.", reading: "레츠 콜 잇 어 데이", meaning: "오늘은 이만 퇴근합시다.", tip: "call it a day: 그날 일과를 마치다" },
+            { tag: "일상", text: "I'm exhausted from work.", reading: "아임 이그조스티드 프롬 워크", meaning: "일 때문에 녹초가 됐어요.", tip: "exhausted: 기진맥진한 (tired보다 강함)" },
+            { tag: "커뮤니케이션", text: "No hard feelings.", reading: "노 하드 필링스", meaning: "악감정은 없어요. (마음 상하지 마세요.)", tip: "거절이나 의견 충돌 후 분위기를 풀 때 사용" },
+            { tag: "비즈니스", text: "Can we reschedule our call?", reading: "캔 위 리스케줄 아워 콜?", meaning: "통화 일정을 다시 잡을 수 있을까요?", tip: "reschedule: 일정을 변경하다" },
+            { tag: "일상", text: "I'll take a rain check.", reading: "아일 테이크 어 레인 체크", meaning: "다음 기회로 미룰게요.", tip: "정중하게 약속을 다음으로 미룰 때 사용" },
+            { tag: "감정", text: "Time flies when you're busy.", reading: "타임 플라이즈 웬 유어 비지", meaning: "바쁘면 시간이 정말 빨리 가네요.", tip: "time flies: 시간이 화살처럼 빠르다" }
+        ];
+
+        const JP_POOL = [
+            { tag: "인사/일상", text: "お疲れ様です。", reading: "おつかれさまです。 (오츠카레사마데스)", meaning: "수고하십니다. / 고생하셨습니다.", tip: "직장·일상에서 가장 많이 쓰이는 만능 인사" },
+            { tag: "출퇴근", text: "電車が混んでいますね。", reading: "でんしゃが こんでいますね。 (덴샤가 콘데이마스네)", meaning: "전철이 붐비네요.", tip: "混む(こむ): 붐비다, 혼잡하다" },
+            { tag: "비즈니스", text: "確認いたします。", reading: "かくにん いたします。 (카쿠닌 이타시마스)", meaning: "확인하겠습니다.", tip: "します의 겸양어 いたします로 정중한 표현" },
+            { tag: "일상", text: "ちょっと待ってください。", reading: "ちょっと まってください。 (촛토 맛테 쿠다사이)", meaning: "잠시만 기다려 주세요.", tip: "좀 더 정중하게: 少々お待ちください" },
+            { tag: "비즈니스", text: "お先に失礼します。", reading: "おさきに しつれいします。 (오사키니 시츠레이시마스)", meaning: "먼저 들어가 보겠습니다. (퇴근 인사)", tip: "직장에서 먼저 퇴근할 때 필수 인사" },
+            { tag: "커뮤니케이션", text: "なるほど、わかりました。", reading: "なるほど、わかりました。 (나루호도, 와카리마시타)", meaning: "아, 그렇군요. 알겠습니다.", tip: "상대방 설명에 납득했을 때 자연스러운 맞장구" },
+            { tag: "일상", text: "今日は少し肌寒いですね。", reading: "きょうは すこし はださむいですね。 (쿄오와 스코시 하다사무이데스네)", meaning: "오늘은 조금 쌀쌀하네요.", tip: "肌寒い(はださむい): 피부로 느끼기에 쌀쌀하다" },
+            { tag: "비즈니스", text: "ご連絡ありがとうございます。", reading: "ごれんらく ありがとうございます。 (고렌라쿠 아리가토오고자이마스)", meaning: "연락해 주셔서 감사합니다.", tip: "이메일·메신저 첫 인사로 자주 사용" },
+            { tag: "출퇴근", text: "もうすぐ家に着きます。", reading: "もうすぐ いえに つきます。 (모오스구 이에니 츠키마스)", meaning: "곧 집에 도착해요.", tip: "着く(つく): 도착하다" },
+            { tag: "일상", text: "ゆっくり休んでください。", reading: "ゆっくり やすんでください。 (윳쿠리 야슨데 쿠다사이)", meaning: "푹 쉬세요.", tip: "퇴근길이나 주말 전 인사로 좋음" },
+            { tag: "커뮤니케이션", text: "もう一度言っていただけますか？", reading: "もういちど いって いただけますか？ (모오이치도 잇테 이타다케마스카?)", meaning: "다시 한 번 말씀해 주시겠어요?", tip: "못 들었을 때 정중하게 되묻는 표현" },
+            { tag: "비즈니스", text: "遅れて申し訳ありません。", reading: "おくれて もうしわけありません。 (오쿠레테 모오시와케 아리마센)", meaning: "늦어서 정말 죄송합니다.", tip: "すみません보다 더 정중한 사과" },
+            { tag: "일상", text: "お腹が空きました。", reading: "おなかが すきました。 (오나카가 스키마시타)", meaning: "배가 고프네요.", tip: "회화에서는 보통 お腹すいた(오나카 스이타)로 말함" },
+            { tag: "감정", text: "すごく助かりました。", reading: "すごく たすかりました。 (스고쿠 타스카리마시타)", meaning: "정말 큰 도움이 되었어요.", tip: "助かる(たすかる): 도움이 되다, 살다" },
+            { tag: "출퇴근", text: "次は乗り換えです。", reading: "つぎは のりかえです。 (츠기와 노리카에데스)", meaning: "다음은 환승입니다.", tip: "乗り換え(のりかえ): 갈아타기, 환승" },
+            { tag: "비즈니스", text: "引き続きよろしくお願いします。", reading: "ひきつづき よろしく おねがいします。 (히키츠즈키 요로시쿠 오네가이시마스)", meaning: "계속해서 잘 부탁드립니다.", tip: "프로젝트나 이메일 마무리 인사로 유용" },
+            { tag: "일상", text: "ちょうど今、出るところです。", reading: "ちょうど いま、でるところです。 (쵸오도 이마, 데루 토코로데스)", meaning: "마침 지금 막 나가려던 참이에요.", tip: "~るところ: 막 ~하려는 참이다" },
+            { tag: "커뮤니케이션", text: "気にしないでください。", reading: "きに しないで ください。 (키니 시나이데 쿠다사이)", meaning: "신경 쓰지 마세요.", tip: "상대방이 미안해할 때 가볍게 위로하는 표현" },
+            { tag: "감정", text: "楽しみですね。", reading: "たのしみですね。 (타노시미데스네)", meaning: "기대되네요.", tip: "약속이나 이벤트를 앞두고 자주 사용" },
+            { tag: "일상", text: "また明日話しましょう。", reading: "また あした はなしましょう。 (마타 아시타 하나시마쇼오)", meaning: "내일 또 이야기해요.", tip: "헤어질 때 가볍게 건네는 인사" }
+        ];
+
+        // 영어 필수 단어 풀 (출퇴근/비즈니스)
+        const EN_WORD_POOL = [
+            { tag: "동사", text: "commute", reading: "[커뮤트]", meaning: "통근하다, 출퇴근하다", tip: "예문: I commute by subway every day." },
+            { tag: "명사", text: "deadline", reading: "[데드라인]", meaning: "마감 기한", tip: "예문: We need to meet the deadline." },
+            { tag: "동사", text: "postpone", reading: "[포스트폰]", meaning: "연기하다, 미루다", tip: "예문: Let's postpone the meeting." },
+            { tag: "형용사", text: "exhausted", reading: "[이그조스티드]", meaning: "기진맥진한, 녹초가 된", tip: "예문: I feel exhausted after work." },
+            { tag: "명사", text: "schedule", reading: "[스케줄]", meaning: "일정, 스케줄", tip: "예문: My schedule is tight today." },
+            { tag: "동사", text: "confirm", reading: "[컨펌]", meaning: "확인하다, 확정하다", tip: "예문: Please confirm your reservation." },
+            { tag: "형용사", text: "efficient", reading: "[이피션트]", meaning: "효율적인", tip: "예문: This is a very efficient way." },
+            { tag: "명사", text: "opportunity", reading: "[오퍼튜니티]", meaning: "기회", tip: "예문: Don't miss this opportunity." },
+            { tag: "동사", text: "appreciate", reading: "[어프리시에이트]", meaning: "감사하다, 높이 평가하다", tip: "예문: I really appreciate your help." },
+            { tag: "형용사", text: "flexible", reading: "[플렉서블]", meaning: "유연한, 융통성 있는", tip: "예문: We have flexible working hours." },
+            { tag: "명사", text: "priority", reading: "[프라이오리티]", meaning: "우선순위", tip: "예문: Health is my top priority." },
+            { tag: "동사", text: "achieve", reading: "[어치브]", meaning: "달성하다, 성취하다", tip: "예문: You can achieve your goal." },
+            { tag: "형용사", text: "reliable", reading: "[릴라이어블]", meaning: "신뢰할 수 있는", tip: "예문: He is a reliable colleague." },
+            { tag: "명사", text: "feedback", reading: "[피드백]", meaning: "피드백, 의견", tip: "예문: Thank you for the feedback." },
+            { tag: "동사", text: "improve", reading: "[임프루브]", meaning: "향상시키다, 개선하다", tip: "예문: I want to improve my English." }
+        ];
+
+        // 일본어 필수 단어 풀 (출퇴근/비즈니스)
+        const JP_WORD_POOL = [
+            { tag: "명사", text: "通勤", reading: "つうきん (츠우킨)", meaning: "통근, 출퇴근", tip: "예문: 毎日電車で通勤しています。" },
+            { tag: "명사", text: "締め切り", reading: "しめきり (시메키리)", meaning: "마감, 기한", tip: "예문: 締め切りは明日です。" },
+            { tag: "명사/동사", text: "確認", reading: "かくにん (카쿠닌)", meaning: "확인", tip: "예문: メールを確認してください。" },
+            { tag: "명사/동사", text: "連絡", reading: "れんらく (렌라쿠)", meaning: "연락", tip: "예문: 後で連絡します。" },
+            { tag: "명사/동사", text: "予定", reading: "よてい (요테이)", meaning: "예정, 일정", tip: "예문: 今日の予定は何ですか。" },
+            { tag: "명사", text: "会議", reading: "かいぎ (카이기)", meaning: "회의", tip: "예문: 午後から会議があります。" },
+            { tag: "명사", text: "乗り換え", reading: "のりかえ (노리카에)", meaning: "환승, 갈아타기", tip: "예문: 次の駅で乗り換えです。" },
+            { tag: "동사", text: "急ぐ", reading: "いそぐ (이소구)", meaning: "서두르다", tip: "예문: 時間がありませんから急ぎましょう。" },
+            { tag: "명사/동사", text: "休憩", reading: "きゅうけい (큐우케이)", meaning: "휴식, 휴게", tip: "예문: 少し休憩しましょう。" },
+            { tag: "명사", text: "天気", reading: "てんき (텐키)", meaning: "날씨", tip: "예문: 今日はいい天気ですね。" },
+            { tag: "동사", text: "忘れる", reading: "わすれる (와스레루)", meaning: "잊다, 깜빡하다", tip: "예문: 鍵を忘れました。" },
+            { tag: "형용사", text: "便利", reading: "べんり (벤리)", meaning: "편리함", tip: "예문: このアプリはとても便利です。" },
+            { tag: "명사", text: "約束", reading: "やくそく (야쿠소쿠)", meaning: "약속", tip: "예문: 友達と約束があります。" },
+            { tag: "동사", text: "助かる", reading: "たすかる (타스카루)", meaning: "도움이 되다, 살다", tip: "예문: 手伝ってくれて助かります。" },
+            { tag: "명사", text: "給料", reading: "きゅうりょう (큐우료오)", meaning: "급여, 월급", tip: "예문: 明日は給料日です。" }
+        ];
+
+        // ==========================================
+        // 2. 상태 관리 및 날짜 기반 자동 업데이트
+        // ==========================================
+        let currentLang = 'en'; // 'en' | 'jp'
+        let currentMode = 'sentence'; // 'sentence' | 'word'
+        let hideMeanings = false;
+        let hideReading = false;
+        let shuffleSeedOffset = 0;
+
+        // 오늘 날짜 문자열 (예: 2026-12-17)
+        function getTodayKey() {
+            const now = new Date();
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        }
+
+        // 날짜 시드 기반 결정적 셔플 (매일 접속 시 같은 날짜에는 동일한 10개 유지, 다음 날 자동 변경)
+        function getDailyTen(pool, langKey, modeKey) {
+            const today = getTodayKey();
+            const modeOffset = modeKey === 'word' ? 211 : 0;
+            let seed = today.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0) + (langKey === 'jp' ? 101 : 17) + modeOffset + shuffleSeedOffset * 31;
+            const arr = pool.map((item, idx) => ({ ...item, uid: `${langKey}-${modeKey}-${idx}` }));
+
+            for (let i = arr.length - 1; i > 0; i--) {
+                seed = (seed * 9301 + 49297) % 233280;
+                const j = Math.floor((seed / 233280) * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr.slice(0, 10);
+        }
+
+        // 완료 체크 상태 불러오기/저장 (localStorage)
+        function getCheckedMap() {
+            try {
+                const raw = localStorage.getItem(`lang_study_checked_${getTodayKey()}`);
+                return raw ? JSON.parse(raw) : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function saveCheckedMap(map) {
+            try {
+                localStorage.setItem(`lang_study_checked_${getTodayKey()}`, JSON.stringify(map));
+            } catch (e) {
+                // 저장 실패 시 무시
+            }
+        }
+
+        // ==========================================
+        // 3. 초기화 및 UI 제어
+        // ==========================================
+        let lastLoadedDate = '';
+        let midnightTimer = null;
+
+        function updateHeaderDate() {
+            const now = new Date();
+            const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+            document.getElementById('today-date').innerText = now.toLocaleDateString('ko-KR', options);
+        }
+
+        // 다음 자정(00:00:01)까지 남은 시간을 계산해 자동 업데이트 예약
+        function scheduleMidnightUpdate() {
+            if (midnightTimer) clearTimeout(midnightTimer);
+            const now = new Date();
+            const nextMidnight = new Date(
+                now.getFullYear(),
+                now.getMonth(),
+                now.getDate() + 1,
+                0, 0, 1 // 자정 1초 뒤 실행
+            );
+            const msUntilMidnight = nextMidnight.getTime() - now.getTime();
+
+            midnightTimer = setTimeout(() => {
+                checkAndAutoUpdateDate();
+                scheduleMidnightUpdate(); // 다음 날 자정 재예약
+            }, msUntilMidnight);
+        }
+
+        // 날짜가 바뀌었는지 확인하고 즉시 새로운 10문장으로 교체
+        function checkAndAutoUpdateDate() {
+            const currentKey = getTodayKey();
+            if (lastLoadedDate && lastLoadedDate !== currentKey) {
+                lastLoadedDate = currentKey;
+                shuffleSeedOffset = 0; // 오늘의 기본 시드로 초기화
+                updateHeaderDate();
+                renderCards();
+                showToast("자정이 지나 오늘의 새로운 문장과 단어로 업데이트되었습니다!");
+            }
+        }
+
+        function updateProgressLabel() {
+            const langName = currentLang === 'en' ? '영어' : '일본어';
+            const modeName = currentMode === 'sentence' ? '문장' : '단어';
+            document.getElementById('progress-label').innerText = `오늘의 ${langName} ${modeName} 학습 달성률`;
+        }
+
+        function switchMode(mode) {
+            currentMode = mode;
+            const btnSentence = document.getElementById('mode-sentence');
+            const btnWord = document.getElementById('mode-word');
+            if (mode === 'sentence') {
+                btnSentence.className = "px-2.5 py-1 text-xs font-bold rounded-md bg-white text-slate-900 shadow-sm transition";
+                btnWord.className = "px-2.5 py-1 text-xs font-bold rounded-md text-slate-500 hover:text-slate-900 transition";
+            } else {
+                btnWord.className = "px-2.5 py-1 text-xs font-bold rounded-md bg-white text-slate-900 shadow-sm transition";
+                btnSentence.className = "px-2.5 py-1 text-xs font-bold rounded-md text-slate-500 hover:text-slate-900 transition";
+            }
+            updateProgressLabel();
+            renderCards();
+        }
+
+        function switchLang(lang) {
+            currentLang = lang;
+            const tabEn = document.getElementById('tab-en');
+            const tabJp = document.getElementById('tab-jp');
+            const readingBtn = document.getElementById('btn-toggle-reading');
+
+            if (lang === 'en') {
+                tabEn.className = "flex-1 sm:flex-none px-4 py-2 text-sm font-bold rounded-lg bg-white text-indigo-600 shadow-sm transition";
+                tabJp.className = "flex-1 sm:flex-none px-4 py-2 text-sm font-bold rounded-lg text-slate-600 hover:text-slate-900 transition";
+                readingBtn.classList.add('hidden');
+            } else {
+                tabJp.className = "flex-1 sm:flex-none px-4 py-2 text-sm font-bold rounded-lg bg-white text-rose-600 shadow-sm transition";
+                tabEn.className = "flex-1 sm:flex-none px-4 py-2 text-sm font-bold rounded-lg text-slate-600 hover:text-slate-900 transition";
+                readingBtn.classList.remove('hidden');
+            }
+            updateProgressLabel();
+            renderCards();
+        }
+
+        function toggleAllMeanings() {
+            hideMeanings = !hideMeanings;
+            document.getElementById('text-meaning').innerText = hideMeanings ? "뜻 보기" : "뜻 가리기";
+            document.getElementById('icon-meaning').className = hideMeanings ? "fa-regular fa-eye" : "fa-regular fa-eye-slash";
+            renderCards();
+        }
+
+        function toggleReading() {
+            hideReading = !hideReading;
+            document.getElementById('text-reading').innerText = hideReading ? "발음/읽기 보기" : "발음/읽기 숨기기";
+            renderCards();
+        }
+
+        function shuffleToday() {
+            shuffleSeedOffset++;
+            showToast("새로운 10문장으로 교체했습니다!");
+            renderCards();
+        }
+
+        function toggleItemCheck(uid) {
+            const map = getCheckedMap();
+            map[uid] = !map[uid];
+            saveCheckedMap(map);
+            renderCards();
+        }
+
+        // 음성 듣기 (브라우저 내장 TTS)
+        function speakText(text, langCode) {
+            if (!('speechSynthesis' in window)) {
+                showToast("이 브라우저는 음성 듣기를 지원하지 않습니다.");
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = langCode === 'en' ? 'en-US' : 'ja-JP';
+            utter.rate = 0.9; // 출퇴근 학습용으로 살짝 천천히
+            window.speechSynthesis.speak(utter);
+        }
+
+        // ==========================================
+        // 4. 카드 렌더링
+        // ==========================================
+        function renderCards() {
+            const container = document.getElementById('cards-container');
+            let pool;
+            if (currentLang === 'en') {
+                pool = currentMode === 'sentence' ? EN_POOL : EN_WORD_POOL;
+            } else {
+                pool = currentMode === 'sentence' ? JP_POOL : JP_WORD_POOL;
+            }
+            const items = getDailyTen(pool, currentLang, currentMode);
+            const checkedMap = getCheckedMap();
+
+            const accentColor = currentLang === 'en' ? 'indigo' : 'rose';
+            let completedCount = 0;
+
+            container.innerHTML = items.map((item, idx) => {
+                const isDone = !!checkedMap[item.uid];
+                if (isDone) completedCount++;
+
+                const safeText = item.text.replace(/'/g, "\\'");
+                const meaningClass = hideMeanings ? 'meaning-hidden cursor-pointer' : 'meaning-visible';
+                const readingHiddenClass = (currentLang === 'jp' && hideReading) ? 'hidden' : '';
+
+                return `
+                    <article class="study-card bg-white rounded-2xl border ${isDone ? 'border-emerald-300 bg-emerald-50/30' : 'border-slate-200'} p-4 sm:p-5 shadow-sm">
+                        <div class="flex items-start gap-3 sm:gap-4">
+                            <!-- 완료 체크 버튼 -->
+                            <button onclick="toggleItemCheck('${item.uid}')" class="mt-0.5 w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition ${isDone ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 text-transparent hover:border-slate-400'}" title="학습 완료 체크">
+                                <i class="fa-solid fa-check text-xs"></i>
+                            </button>
+
+                            <!-- 문장 내용 -->
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center justify-between gap-2 mb-1.5">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xs font-black text-slate-400">${String(idx + 1).padStart(2, '0')}</span>
+                                        <span class="px-2 py-0.5 text-[10px] font-bold rounded-md ${currentLang === 'en' ? 'bg-indigo-50 text-indigo-700' : 'bg-rose-50 text-rose-700'}">${item.tag}</span>
+                                    </div>
+                                    <button onclick="speakText('${safeText}', '${currentLang}')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-${accentColor}-100 text-slate-600 hover:text-${accentColor}-600 flex items-center justify-center transition" title="발음 듣기">
+                                        <i class="fa-solid fa-volume-high text-xs"></i>
+                                    </button>
+                                </div>
+
+                                <h3 class="text-lg sm:text-xl font-bold text-slate-900 leading-snug ${currentLang === 'jp' ? 'jp-text' : ''} ${isDone ? 'line-through decoration-emerald-400 text-slate-500' : ''}">
+                                    ${item.text}
+                                </h3>
+                                <p class="text-xs text-slate-500 mt-1 ${currentLang === 'jp' ? 'jp-text' : ''} ${readingHiddenClass}">
+                                    ${item.reading}
+                                </p>
+
+                                <!-- 뜻 & 학습 팁 (클릭 시 블러 해제) -->
+                                <div onclick="this.classList.remove('meaning-hidden'); this.classList.add('meaning-visible')" class="mt-3 pt-2.5 border-t border-slate-100 ${meaningClass}">
+                                    <p class="text-sm font-bold text-slate-800">${item.meaning}</p>
+                                    <p class="text-[11px] text-slate-500 mt-1 flex items-center gap-1">
+                                        <i class="fa-regular fa-lightbulb text-amber-500"></i> ${item.tip}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            // 진행률 업데이트
+            const percent = Math.round((completedCount / 10) * 100);
+            document.getElementById('progress-text').innerText = `${completedCount} / 10 (${percent}%)`;
+            const bar = document.getElementById('progress-bar');
+            bar.style.width = `${percent}%`;
+            bar.className = `h-full rounded-full transition-all duration-300 ${percent === 100 ? 'bg-emerald-500' : (currentLang === 'en' ? 'bg-indigo-600' : 'bg-rose-500')}`;
+
+            // 완료 배너 표시
+            const banner = document.getElementById('complete-banner');
+            if (completedCount === 10) {
+                banner.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast-msg');
+            document.getElementById('toast-text').innerText = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 2200);
+        }
+    </script>
+</body>
+</html>
